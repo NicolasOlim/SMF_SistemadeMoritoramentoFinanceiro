@@ -37,20 +37,6 @@ O projeto está organizado seguindo o padrão MVVM:
 * Visual Studio 2022 (Recomendado).
 * **API Backend:** A API de transações deve estar em execução no endereço `http://localhost:5293`.
 
-### Passos
-1. Clone este repositório para a sua máquina local.
-2. Abra o arquivo da solução (`.sln`) no Visual Studio.
-3. Certifique-se de que o backend (API) está a rodar e a escutar na porta `5293`.
-4. Defina o projeto `TransacaoInterface` como o projeto de inicialização.
-5. Pressione `F5` ou clique em **"Iniciar"** para rodar o aplicativo.
-6. Na tela inicial, clique no botão **"Atualizar Dados"** para buscar as informações mais recentes da API.
-
-## 📈 Próximas Atualizações (Roadmap)
-
-- [ ] Implementar filtros por período (ex: últimos 30 dias).
-- [ ] Adicionar gráficos visuais (Gráfico de Pizza ou Barras) para categorizar despesas.
-- [ ] Melhorar a identificação de "Entradas" e "Saídas" com base na categoria ou sinal do valor.
-- [ ] Exibir indicadores de carregamento (Loading spinner) enquanto a API é consumida.
 
 ---
 *Desenvolvido com dedicação para estudos de arquitetura WPF e consumo de APIs.*
