@@ -1,11 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using ApiFinanceiro.Config;
-using ApiFinanceiro.Repositories.Interfaces;
-using Shared;
-using ApiFinanceiro.Data;
-using Microsoft.EntityFrameworkCore;
-
+using ApiFinanceiro.DTOs;      
+using ApiFinanceiro.Services;  
 
 namespace ApiFinanceiro.Controllers
 {
@@ -14,37 +11,34 @@ namespace ApiFinanceiro.Controllers
     public class TransacaoController : ControllerBase
     {
         private readonly IOptionsSnapshot<ApiConfig> _config;
-        private readonly AppDbContext _context;
+        private readonly TransacaoService _service; 
 
-        public TransacaoController(IOptionsSnapshot<ApiConfig> config, AppDbContext context)
+        public TransacaoController(IOptionsSnapshot<ApiConfig> config, TransacaoService service)
         {
             _config = config;
-            _context = context;
+            _service = service;
         }
-
 
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Receber(TransacaoData transacao)
+        public async Task<IActionResult> Receber([FromBody] TransacaoDTO transacaoDto)
         {
             try
             {
-
-                if (transacao.Valor > _config.Value.ValorMax)
+                if (transacaoDto.Valor > _config.Value.ValorMax)
                 {
                     return BadRequest($"O valor da transação não pode exceder {_config.Value.ValorMax}.");
                 }
 
-                _context.Add(transacao);
-                await _context.SaveChangesAsync();
-                return Ok(transacao);
+              
+                var transacaoCriada = await _service.Add(transacaoDto);
 
+                return Ok(transacaoCriada);
             }
             catch (Exception ex)
             {
-
                 Console.WriteLine(ex.Message);
                 return StatusCode(StatusCodes.Status500InternalServerError, "Ocorreu um erro ao processar a transação.");
             }
@@ -57,7 +51,8 @@ namespace ApiFinanceiro.Controllers
         {
             try
             {
-                var transacoes = await _context.Set<TransacaoData>().ToListAsync();
+                
+                var transacoes = await _service.GetAll();
                 return Ok(transacoes);
             }
             catch (Exception ex)
@@ -75,7 +70,9 @@ namespace ApiFinanceiro.Controllers
         {
             try
             {
-                var transacao = await _context.Set<TransacaoData>().FindAsync(id);
+               
+                var transacao = await _service.GetById(id);
+
                 if (transacao == null)
                 {
                     return NotFound($"Transação com ID {id} não encontrada.");
@@ -87,7 +84,6 @@ namespace ApiFinanceiro.Controllers
             {
                 Console.WriteLine(ex.Message);
                 return StatusCode(StatusCodes.Status500InternalServerError, "Ocorreu um erro ao buscar a transação.");
-
             }
         }
 
@@ -96,24 +92,26 @@ namespace ApiFinanceiro.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Put(int id, [FromBody] TransacaoData sensor)
+        public async Task<IActionResult> Put(int id, [FromBody] TransacaoDTO transacaoDto)
         {
-            if (id != sensor.Id)
+            if (id != transacaoDto.Id)
             {
                 return BadRequest("ID da transação não corresponde ao ID do corpo da requisição.");
             }
 
-            var transacaoExistente = await _context.Set<TransacaoData>().FindAsync(id);
-            if (transacaoExistente == null)
-            {
-                return NotFound($"Transação com ID {id} não encontrada.");
-            }
-
             try
             {
-                _context.Update(sensor);
-                await _context.SaveChangesAsync();
-                return Ok(sensor);
+               
+                var transacaoExistente = await _service.GetById(id);
+                if (transacaoExistente == null)
+                {
+                    return NotFound($"Transação com ID {id} não encontrada.");
+                }
+
+               
+                await _service.Update(transacaoDto);
+
+                return Ok(transacaoDto);
             }
             catch (Exception ex)
             {
@@ -129,7 +127,7 @@ namespace ApiFinanceiro.Controllers
         {
             try
             {
-                await _context.Set<TransacaoData>().ExecuteDeleteAsync();
+                await _service.DeleteAll();
                 return NoContent();
             }
             catch (Exception ex)
@@ -147,13 +145,13 @@ namespace ApiFinanceiro.Controllers
         {
             try
             {
-                var transacao = await _context.Set<TransacaoData>().FindAsync(id);
+                var transacao = await _service.GetById(id);
                 if (transacao == null)
                 {
                     return NotFound($"Transação com ID {id} não encontrada.");
                 }
-                _context.Remove(transacao);
-                await _context.SaveChangesAsync();
+
+                await _service.Delete(id);
                 return NoContent();
             }
             catch (Exception ex)
@@ -161,7 +159,6 @@ namespace ApiFinanceiro.Controllers
                 Console.WriteLine(ex.Message);
                 return StatusCode(StatusCodes.Status500InternalServerError, "Ocorreu um erro ao deletar a transação.");
             }
-
         }
     }
 }
