@@ -2,6 +2,7 @@ using ApiFinanceiro.Config;
 using ApiFinanceiro.Data;
 using ApiFinanceiro.Repositories;
 using ApiFinanceiro.Repositories.Interfaces;
+using ApiFinanceiro.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,9 +27,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+
 builder.Services.AddScoped<ITransacaoRepository, TransacaoRepository>();
 builder.Services.AddScoped<TransacaoRepository>();
-
+builder.Services.AddScoped<TransacaoService>();
 
 var app = builder.Build();
 

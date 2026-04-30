@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Net.Http.Json;
 using System.Text;
 using System.Threading.Tasks;
@@ -16,7 +17,7 @@ namespace TransacaoInterface.ViewModels
     internal class MainViewModel : BaseViewModel
     {
 
-        public ObservableCollection<double> Transacao { get; set; }
+        public ObservableCollection<TransacaoDTO> Transacao { get; set; }
 
         private double _saldoTotal;
         public double SaldoTotal
@@ -43,42 +44,61 @@ namespace TransacaoInterface.ViewModels
 
         public MainViewModel()
         {
-            Transacao = new ObservableCollection<double>();
+            Transacao = new ObservableCollection<TransacaoDTO>();
             CarregarTransacoesCommand = new RelayCommand(CarregarTransacoes);
         }
 
         private async void CarregarTransacoes()
         {
-            var http = new System.Net.Http.HttpClient();
-            var transacoesdaApi = await http.GetFromJsonAsync<List<TransacaoDTO>>("http://localhost:5293/api/v1/transacoes");
-
-            using (var db = new AppDbContext())
+            try
             {
-                db.Transacoes.RemoveRange(db.Transacoes);
+                var http = new System.Net.Http.HttpClient();
+                var transacoesdaApi = await http.GetFromJsonAsync<List<TransacaoDTO>>("http://localhost:5293/api/v1/transacoes");
 
-                if (transacoesdaApi != null)
+                using (var db = new AppDbContext())
                 {
-                    var dados = transacoesdaApi.Select(dto => new TransacaoData
+                    db.Transacoes.RemoveRange(db.Transacoes);
+
+                    if (transacoesdaApi != null)
                     {
-                        Id = dto.Id,
-                        Titulo = dto.Titulo,
-                        Valor = dto.Valor,
-                        Data = dto.Data,
-                        Tipo = dto.Tipo,
-                        Categoria = dto.Categoria
-                    }).ToList();
+                        var dados = transacoesdaApi.Select(dto => new TransacaoData
+                        {
+                            Id = dto.Id,
+                            Titulo = dto.Titulo,
+                            Valor = dto.Valor,
+                            Data = dto.Data,
+                            Tipo = dto.Tipo,
+                            Categoria = dto.Categoria
+                        }).ToList();
 
-                    db.Transacoes.AddRange(dados);
-                    await db.SaveChangesAsync();
+                        db.Transacoes.AddRange(dados);
+                        await db.SaveChangesAsync();
+                    }
+
+                    var transacoes = db.Transacoes.ToList();
+
+                    Transacao.Clear();
+                    foreach (var t in transacoes)
+                    {
+                        Transacao.Add(new TransacaoDTO
+                        {
+                            Id = t.Id,
+                            Titulo = t.Titulo,
+                            Valor = t.Valor,
+                            Data = t.Data,
+                            Tipo = t.Tipo,
+                            Categoria = t.Categoria
+                        });
+                    }
+
+                    TotalEntradas = transacoes.Where(t => t.Valor > 0).Sum(t => t.Valor);
+                    TotalSaidas = transacoes.Where(t => t.Valor < 0).Sum(t => t.Valor);
+                    SaldoTotal = TotalEntradas - TotalSaidas;
                 }
-
-                var transacoes = db.Transacoes.ToList();
-
-                Transacao.Clear();
-                foreach (var t in transacoes)
-                {
-                    Transacao.Add(t.Valor);
-                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"Erro ao carregar dados: {ex.Message}", "Erro", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }
     }
